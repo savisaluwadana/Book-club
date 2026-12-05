@@ -35,3 +35,6 @@ See docs/architecture.md for the initial data model and further work.
 
 ### Linked capture
 Open a source and click Capture insight, or select nodes while creating a contribution. Idea Collider preselects both nodes when starting a research question. The capture RPC saves a node and proposed edges in a single transaction under caller RLS; owner review is still required. Apply both migrations before use.
+
+### Research Laboratory
+Select a research project, attach existing items as proposed arguments or related evidence, inspect their review states and source trails, and generate a human-editable brief outline. Source trails use accepted direct source connections or accepted outgoing references from accepted project-linked nodes. No AI or extra schema is needed. Results are bounded by the existing graph window; up to four source links plus the project can be attached during capture. Review and expand citations manually. Six additional unit tests cover grouping, direction, provenance and draft composition. Browser validation remains required.
