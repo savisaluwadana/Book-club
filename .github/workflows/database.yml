@@ -1,0 +1,25 @@
+name: Local database validation
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  rls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Initialize isolated local configuration
+        run: supabase init
+      - name: Start isolated local database
+        run: supabase db start
+      - name: Verify migration and policy tests
+        run: supabase test db
+      - name: Stop local services
+        if: always()
+        run: supabase stop --no-backup
