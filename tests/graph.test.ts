@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {collision,normalizeConcept,visibleEdges,type KnowledgeNode,type Edge} from '../lib/graph.ts';
+const nodes:KnowledgeNode[]=['a','b','c','d'].map(id=>({id,kind:'concept',title:id,body:'',source_type:null,source_url:null,locator:'',created_by:'u',created_at:''}));
+const edge=(from_id:string,to_id:string,status:Edge['status']='accepted'):Edge=>({id:from_id+to_id,from_id,to_id,status,relation:'RELATES_TO',explanation:'example',created_by:'u'});
+test('normalizes concept labels',()=>assert.equal(normalizeConcept(' Feedback   Loops '),'feedback loops'));
+test('finds shared neighbor and path',()=>assert.deepEqual(collision('a','b',nodes,[edge('a','c'),edge('c','b')]),{shared:['c'],path:['a','c','b']}));
+test('does not treat proposed or rejected edges as accepted',()=>assert.deepEqual(collision('a','b',nodes,[edge('a','c'),edge('c','b','proposed'),edge('a','b','rejected')]),{shared:[],path:[]}));
+test('bounds path length',()=>assert.deepEqual(collision('a','b',nodes,[edge('a','c'),edge('c','d'),edge('d','b')],2).path,[]));
+test('filters dangling and rejected edges',()=>assert.deepEqual(visibleEdges(nodes,[edge('a','z'),edge('a','b','rejected'),edge('a','c')]).map(e=>e.id),['ac']));
