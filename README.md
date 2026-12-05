@@ -1,1 +1,34 @@
-# Book-club
+# NOEMA — Collective intelligence
+
+**Draft foundation, not production-ready.** A private multi-format knowledge community with deterministic graph discovery. No AI service required.
+
+## Local setup
+
+1. Use Node 22+ and npm. Run `npm install` (the lockfile could not be generated in the authoring environment; generate and commit it before merging).
+2. Create an isolated Supabase development project. Apply the SQL in `supabase/migrations/20261205172500_core.sql` using the SQL editor or an initialized Supabase CLI project. Do not run against unrelated or production databases.
+3. Copy `.env.example` to `.env.local` and set the project URL and publishable key. Never use a service-role key in the browser.
+4. Configure Supabase email authentication and appropriate local Site URL / redirect URLs.
+5. Run `npm run dev`; visit http://localhost:3000.
+6. Run `npm test`, `npm run typecheck`, `npm run build`.
+
+## Implemented draft scope
+
+Create/join communities with one-use tokens, Supabase email/password sign-in, append-only source and knowledge nodes, RLS membership checks, relationship proposals and owner review, graph visualization, bounded deterministic intersection search, basic perspectives/research/publication node views, Markdown export, personal contribution view.
+
+## Manual acceptance check
+
+Create two test accounts and two unrelated communities. Invite account B to A's community. Add two sources and a shared concept, propose connections and accept them as owner. Check the collider and private journal. Confirm the unrelated community cannot read nodes, edges or memberships or insert cross-community edges, even via direct REST requests. Test expired/reused invites and review permissions. Do not deploy until these checks and automated RLS tests pass.
+
+## Limitations and merge gates
+
+- No package installation/build, database migration execution or browser testing was possible in the authoring runtime. CI has not been confirmed. No deployment.
+- Missing lockfile, database/Playwright tests and generated database types. The included unit tests are intended to check pure graph logic.
+- Uses browser Supabase authentication and direct RLS-constrained data access. SSR cookie auth, password recovery, robust session race handling and server-side validation are deferred. Review before production.
+- Owner/member only; no invitation revocation UI, role administration, profile editing, moderation or account deletion.
+- Append-only generic graph nodes rather than complete typed workflows. No edits, drafts, revisions, source metadata fetch, comments, expeditions, public sharing, publication review, research board, full-text search or time machine.
+- Graph results are limited to the newest 300 nodes and 1,000 edges, not server-side graph traversal or pagination. Displayed counts are for the loaded window. No benchmark.
+- CSS implements the initial design tokens; Tailwind/shadcn and full accessibility validation remain deferred.
+- Public landing page is minimal. No seeded fake production activity.
+- Review grants, SECURITY DEFINER functions, RLS, abuse controls, auth, dependency advisories and all privacy boundaries before merge.
+
+See docs/architecture.md for the initial data model and further work.
