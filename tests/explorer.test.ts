@@ -1,0 +1,15 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {exploreGraph,defaultExplorer,discoveryList} from '../lib/explorer.ts';
+import type {KnowledgeNode,Edge} from '../lib/graph.ts';
+const node=(id:string,kind:KnowledgeNode['kind']='concept',source_type:string|null=null):KnowledgeNode=>({id,kind,title:id,body:'',source_type,source_url:null,locator:'',created_by:'u',created_at:'2026-01-01'});
+const edge=(from_id:string,to_id:string,status:Edge['status']='accepted',relation='RELATES_TO'):Edge=>({id:from_id+to_id+relation,from_id,to_id,status,relation,explanation:'reason',created_by:'u'});
+const nodes=[node('a'),node('b'),node('book','source','book'),node('video','source','video'),node('isolated')];
+const edges=[edge('a','b'),edge('b','book'),edge('a','video','proposed'),edge('a','isolated','rejected'),edge('a','missing')];
+test('one-hop focus includes only eligible adjacent nodes',()=>assert.deepEqual(exploreGraph(nodes,edges,{...defaultExplorer,focusId:'a'}).nodes.map(n=>n.id),['a','b','video']));
+test('two-hop accepted-only focus traverses both directions',()=>assert.deepEqual(exploreGraph(nodes,edges,{...defaultExplorer,focusId:'book',depth:2,status:'accepted'}).nodes.map(n=>n.id),['a','b','book']));
+test('filters by source format and removes dangling links',()=>{const r=exploreGraph(nodes,edges,{...defaultExplorer,sourceType:'book'});assert.deepEqual(r.nodes.map(n=>n.id),['book']);assert.equal(r.edges.length,0)});
+test('focus stays visible with node type filter',()=>assert.deepEqual(exploreGraph(nodes,edges,{...defaultExplorer,focusId:'b',kind:'source'}).nodes.map(n=>n.id),['b','book']));
+test('invalid focus returns empty graph',()=>assert.equal(exploreGraph(nodes,edges,{...defaultExplorer,focusId:'missing'}).nodes.length,0));
+test('discovery counts only unique accepted neighbors',()=>{const rows=discoveryList(nodes,[...edges,edge('b','a','accepted','SUPPORTS')],'connected');assert.equal(rows[0].node.id,'b');assert.equal(rows.find(x=>x.node.id==='a')?.connections,1);assert.equal(rows.find(x=>x.node.id==='isolated')?.connections,0)});
+test('unexplored ranking starts with zero accepted neighbors',()=>assert.equal(discoveryList(nodes,edges,'unexplored')[0].connections,0));
