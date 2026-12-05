@@ -1,0 +1,14 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {researchBoard,briefTemplate} from '../lib/research.ts';
+import type {KnowledgeNode,Edge} from '../lib/graph.ts';
+const node=(id:string,kind:KnowledgeNode['kind']):KnowledgeNode=>({id,kind,title:id,body:'',source_type:kind==='source'?'book':null,source_url:null,locator:'',created_by:'u',created_at:''});
+const edge=(from_id:string,to_id:string,relation:string,status:Edge['status']='accepted'):Edge=>({id:from_id+to_id+relation,from_id,to_id,relation,status,explanation:'reason',created_by:'u'});
+const nodes=[node('project','research'),node('claim','contribution'),node('objection','contribution'),node('book','source'),node('pending','source'),node('reverse','contribution')];
+const edges=[edge('claim','project','SUPPORTS'),edge('objection','project','CONTRADICTS'),edge('claim','book','DERIVED_FROM'),edge('objection','book','REFERENCES'),edge('claim','pending','REFERENCES','proposed'),edge('project','reverse','SUPPORTS'),edge('pending','project','RELATES_TO','rejected')];
+test('categorizes incoming arguments without reversing meaning',()=>{const b=researchBoard('project',nodes,edges);assert.equal(b.items.find(i=>i.node.id==='claim')?.category,'support');assert.equal(b.items.find(i=>i.node.id==='objection')?.category,'counterargument');assert.equal(b.items.find(i=>i.node.id==='reverse')?.category,'related')});
+test('deduplicates source trail and retains both attribution paths',()=>{const b=researchBoard('project',nodes,edges);assert.deepEqual(b.citations.map(c=>c.node.id),['book']);assert.deepEqual(b.citations[0].via.map(n=>n.id),['claim','objection'])});
+test('does not use proposed evidence link in source trail',()=>{const b=researchBoard('project',nodes,[edge('claim','project','SUPPORTS','proposed'),edge('claim','book','DERIVED_FROM')]);assert.equal(b.items.length,1);assert.equal(b.citations.length,0)});
+test('omits rejected links and missing nodes',()=>{const b=researchBoard('project',nodes,[edge('claim','project','SUPPORTS','rejected'),edge('unknown','project','SUPPORTS')]);assert.equal(b.items.length,0)});
+test('brief leaves conclusion for human and excludes unaccepted links',()=>{const b=researchBoard('project',nodes,[...edges,edge('pending','project','SUPPORTS','proposed')]);const t=briefTemplate(nodes[0],b.items,b.citations);assert.match(t,/Write your own conclusion/);assert.match(t,/claim/);assert.match(t,/objection/);assert.doesNotMatch(t,/pending/)});
+test('rejects non-research root',()=>assert.deepEqual(researchBoard('claim',nodes,edges),{items:[],citations:[]}));
