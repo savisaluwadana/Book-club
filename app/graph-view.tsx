@@ -12,7 +12,7 @@ export default function GraphView({nodes,edges,onSelect}:{nodes:KnowledgeNode[],
   void import('cytoscape').then(({default:cytoscape})=>{
    if(cancelled||!host.current)return;
    graph=cytoscape({container:host.current,elements:[...nodes.map(n=>({data:{id:n.id,label:n.title,color:colors[n.kind]}})),...visibleEdges(nodes,edges).map(e=>({data:{id:e.id,source:e.from_id,target:e.to_id,label:e.relation,status:e.status}}))],style:[
-    {selector:'node',style:{'background-color':'data(color)',label:'data(label)',color:'#f3f0e7','font-size':11,'text-wrap':'wrap','text-max-width':100,width:20,height:20,'text-valign':'bottom','text-margin-y':6}},
+    {selector:'node',style:{'background-color':'data(color)',label:'data(label)',color:'#f3f0e7','font-size':11,'text-wrap':'wrap','text-max-width':'100px',width:20,height:20,'text-valign':'bottom','text-margin-y':6}},
     {selector:'edge',style:{width:1.5,'line-color':'#617061','target-arrow-color':'#617061','target-arrow-shape':'triangle','curve-style':'bezier'}},
     {selector:'edge[status != "accepted"]',style:{'line-style':'dashed'}},
     {selector:':selected',style:{'border-width':3,'border-color':'#f3f0e7'}}

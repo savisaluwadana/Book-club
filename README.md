@@ -5,7 +5,7 @@
 ## Local setup
 
 1. Use Node 22+ and npm. Run `npm install` (the lockfile could not be generated in the authoring environment; generate and commit it before merging).
-2. Create an isolated Supabase development project. Apply the SQL in `supabase/migrations/20261205172500_core.sql` using the SQL editor or an initialized Supabase CLI project. Do not run against unrelated or production databases.
+2. Create an isolated Supabase development project. Apply all SQL files in `supabase/migrations/` in filename order using the SQL editor or an initialized Supabase CLI project. Do not run against unrelated or production databases.
 3. Copy `.env.example` to `.env.local` and set the project URL and publishable key. Never use a service-role key in the browser.
 4. Configure Supabase email authentication and appropriate local Site URL / redirect URLs.
 5. Run `npm run dev`; visit http://localhost:3000.
@@ -21,7 +21,7 @@ Create two test accounts and two unrelated communities. Invite account B to A's 
 
 ## Limitations and merge gates
 
-- No package installation/build, database migration execution or browser testing was possible in the authoring runtime. CI has not been confirmed. No deployment.
+- PR #1 CI installed dependencies and passed five graph unit tests; typecheck failed on Cytoscape styling, so build was skipped. This follow-up fixes that style type and adds atomic capture. Follow-up checks and database/browser validation are not yet confirmed. No deployment.
 - Missing lockfile, database/Playwright tests and generated database types. The included unit tests are intended to check pure graph logic.
 - Uses browser Supabase authentication and direct RLS-constrained data access. SSR cookie auth, password recovery, robust session race handling and server-side validation are deferred. Review before production.
 - Owner/member only; no invitation revocation UI, role administration, profile editing, moderation or account deletion.
@@ -32,3 +32,6 @@ Create two test accounts and two unrelated communities. Invite account B to A's 
 - Review grants, SECURITY DEFINER functions, RLS, abuse controls, auth, dependency advisories and all privacy boundaries before merge.
 
 See docs/architecture.md for the initial data model and further work.
+
+### Linked capture
+Open a source and click Capture insight, or select nodes while creating a contribution. Idea Collider preselects both nodes when starting a research question. The capture RPC saves a node and proposed edges in a single transaction under caller RLS; owner review is still required. Apply both migrations before use.
