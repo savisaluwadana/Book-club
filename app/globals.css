@@ -73,3 +73,51 @@ input[type=checkbox]{accent-color:var(--focus)}
 .journey-step{border-left-color:var(--focus)}
 @media(max-width:800px){.shell{padding:18px}.layout>aside{padding:8px}.landing-grid{margin-top:16px}.layout>aside nav button{min-height:40px}}
 @media print{body,.card,.editorial{color:#000;background:#fff;box-shadow:none}.layout>aside{display:none!important}.note,h1,h2,h3,h4{color:#000}}
+
+/* Responsive workspace: constrain intrinsic grid sizing, not page overflow. */
+.workspace-links{display:flex;flex-direction:column;gap:8px;min-width:0}
+.mobile-section-picker{display:none}
+.workspace-content,.workspace-sidebar,.workspace-content>*,
+.grid>*,.stack>*,.graph-grid>*,.lab-layout>*,.research-grid>*,
+.landing-intro>*,.filter-grid>*,form>*,label{min-width:0;max-width:100%}
+.workspace-content{overflow-wrap:anywhere}
+button{max-width:100%;overflow-wrap:anywhere}
+select{max-width:100%;text-overflow:ellipsis}
+header>.row{max-width:100%;min-width:0}
+header>.row>label{min-width:0;max-width:100%}
+.graph-shell,.graph{width:100%;min-width:0}
+.layout nav{overscroll-behavior:contain}
+@media(max-width:800px){
+ .layout,.graph-grid,.graph-grid.expanded,.lab-layout,.landing-intro{grid-template-columns:minmax(0,1fr)}
+ .layout{gap:16px}
+ .workspace-sidebar nav{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;overflow:visible;padding:0}
+ .workspace-links{display:none}
+ .mobile-section-picker{display:grid;min-width:0}
+ .mobile-section-picker select{color:var(--text);background:var(--surface);min-height:44px}
+ .workspace-sidebar .workspace-contribute{min-height:44px;padding:8px 12px;white-space:normal}
+ .layout>aside>.stack{margin-top:12px!important}
+ .layout>aside>.stack button{min-height:44px}
+ .card{padding:clamp(14px,4vw,22px)}
+ .section-heading h2{font-size:clamp(1.75rem,7vw,2.5rem)}
+ .graph{height:clamp(240px,55vw,360px)}
+ .graph-grid.expanded .graph{height:clamp(260px,55vh,500px)}
+ .graph-tools button{min-height:44px}
+ .graph-legend{gap:8px}
+ .inspector{max-height:none;overflow:visible}
+ button,input,select{min-height:44px}
+ input[type=checkbox]{min-height:0}
+ input,select,textarea{font-size:16px}
+ .editorial{padding:clamp(16px,5vw,32px)}
+ .editorial h1{font-size:clamp(2rem,8vw,3rem);overflow-wrap:anywhere}
+ header{gap:12px;margin-bottom:20px}
+ header>.row{flex:1 1 100%}
+ header>.row>label{flex:1 1 120px}
+ .passport-stats,.passport-milestones{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}
+}
+@media(max-width:360px){
+ .shell{padding:12px}
+ .workspace-sidebar nav{grid-template-columns:minmax(0,1fr)}
+ .workspace-contribute{width:100%}
+ .section-heading>button{width:100%}
+ .filter-grid{grid-template-columns:minmax(0,1fr)}
+}
