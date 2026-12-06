@@ -1,0 +1,15 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {passport,personalSummary,summarizeJourneys} from '../lib/passport.ts';
+import type {KnowledgeNode,Edge} from '../lib/graph.ts';
+const n=(id:string,kind:KnowledgeNode['kind'],owner='u'):KnowledgeNode=>({id,title:id,kind,body:'private-body',source_type:null,source_url:null,locator:'',created_by:owner,created_at:'2026-12-05'});
+const e=(from_id:string,to_id:string,created_by:string,status:Edge['status']='accepted'):Edge=>({id:from_id+to_id+status,from_id,to_id,created_by,status,relation:'RELATES_TO',explanation:'reason'});
+const nodes=[n('own','contribution'),n('foreign-concept','concept','v'),n('foreign-source','source','v'),n('pending','concept','v'),n('rejected','concept','v')];
+const edges=[e('own','foreign-concept','v'),e('foreign-concept','foreign-source','v'),e('own','pending','v','proposed'),e('own','rejected','u','rejected')];
+test('personal graph includes accepted adjacent context but not unrelated edges',()=>{const p=passport('u',nodes,edges,[]);assert.deepEqual(p.personalNodes.map(x=>x.id),['own','foreign-concept']);assert.equal(p.personalEdges.length,1);assert.equal(p.accepted.length,0)});
+test('own proposed links include both endpoints but not rejected links',()=>{const p=passport('u',nodes,[e('foreign-concept','foreign-source','u','proposed'),e('own','rejected','u','rejected')],[]);assert.deepEqual(p.personalNodes.map(x=>x.id),['own','foreign-concept','foreign-source']);assert.equal(p.proposed.length,1)});
+test('accepted link milestone only counts authored relationships',()=>{const p=passport('u',nodes,[e('own','foreign-concept','u')],[]);assert.equal(p.milestones.find(m=>m.id==='reviewed')?.earned,true)});
+test('empty journey does not earn completion milestone',()=>{const p=passport('u',[],[],[{id:'j',title:'empty',joined_at:'',total:0,completed:0}]);assert.equal(p.completed.length,0)});
+test('journey progress deduplicates steps and rejects mismatched and incomplete records',()=>{const j=summarizeJourneys([{expedition_id:'j',joined_at:'now'}],[{id:'j',title:'Journey'}],[{id:'a',expedition_id:'j'},{id:'b',expedition_id:'j'}],[{step_id:'a',expedition_id:'j',completed_at:'now'},{step_id:'a',expedition_id:'j',completed_at:'now'},{step_id:'b',expedition_id:'other',completed_at:'now'},{step_id:'b',expedition_id:'j',completed_at:null}]);assert.equal(j[0].completed,1);assert.equal(j[0].total,2)});
+test('export includes counts but never titles or body of graph nodes or journeys',()=>{const j=[{id:'j',title:'sensitive-journey',joined_at:'',total:1,completed:1}];const p=passport('u',nodes,edges,j);const s=personalSummary(p,j,true);assert.match(s,/partial/);assert.match(s,/Completed journeys: 1/);assert.doesNotMatch(s,/foreign-concept|private-body|sensitive-journey/)});
+test('milestone not earned from another member publication',()=>assert.equal(passport('u',[n('p','publication','v')],[],[]).milestones.find(m=>m.id==='author')?.earned,false));

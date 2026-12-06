@@ -1,0 +1,41 @@
+'use client';
+import {useEffect,useMemo,useState} from 'react';
+import type {SupabaseClient} from '@supabase/supabase-js';
+import type {KnowledgeNode,Edge} from '../lib/graph';
+import {passport,personalSummary,summarizeJourneys,type Journey,type JourneyStep,type JourneyCompletion} from '../lib/passport';
+import GraphView from './graph-view';
+type Learning={journeys:Journey[];limited:boolean};
+const labels:Record<string,string>={source:'Sources',concept:'Concepts',contribution:'Contributions',question:'Questions',perspective:'Perspectives',research:'Research projects',publication:'Publications'};
+const check=(error:{message:string}|null)=>{if(error)throw Error(error.message)};
+export default function Passport({client,community,uid,nodes,edges,limited,onInspect,onExpeditions}:{client:SupabaseClient;community:string;uid:string;nodes:KnowledgeNode[];edges:Edge[];limited:boolean;onInspect:(id:string)=>void;onExpeditions:()=>void}){
+ const [learning,setLearning]=useState<Learning|null>(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+ const [kind,setKind]=useState('all'),[query,setQuery]=useState(''),[graphScope,setGraphScope]=useState<'connected'|'authored'>('connected');
+ useEffect(()=>{let alive=true;setLearning(null);setError('');
+  void (async()=>{
+   const e=await client.from('expedition_enrollments').select('expedition_id,joined_at').eq('community_id',community).eq('user_id',uid).order('joined_at',{ascending:false}).order('expedition_id').limit(51);check(e.error);
+   const enrolled=(e.data??[]).slice(0,50) as {expedition_id:string;joined_at:string}[];
+   if(!enrolled.length){if(alive)setLearning({journeys:[],limited:false});return;}
+   const ids=enrolled.map(x=>x.expedition_id);
+   const [paths,steps,progress]=await Promise.all([
+    client.from('expeditions').select('id,title').eq('community_id',community).in('id',ids),
+    client.from('expedition_steps').select('id,expedition_id').eq('community_id',community).in('expedition_id',ids).limit(1000),
+    client.from('expedition_progress').select('step_id,expedition_id,completed_at').eq('community_id',community).eq('user_id',uid).in('expedition_id',ids).limit(1000)
+   ]);
+   check(paths.error);check(steps.error);check(progress.error);
+   if(alive)setLearning({journeys:summarizeJourneys(enrolled,(paths.data??[]) as {id:string;title:string}[],(steps.data??[]) as JourneyStep[],(progress.data??[]) as JourneyCompletion[]),limited:(e.data?.length??0)>50});
+  })().catch(e=>{if(alive)setError(e instanceof Error?e.message:String(e))});return()=>{alive=false}
+ },[client,community,uid,retry]);
+ const result=useMemo(()=>passport(uid,nodes,edges,learning?.journeys??[]),[uid,nodes,edges,learning]);
+ const shown=useMemo(()=>result.timeline.filter(n=>(kind==='all'||n.kind===kind)&&[n.title,n.body].join(' ').toLowerCase().includes(query.trim().toLowerCase())),[result.timeline,kind,query]);
+ const graphNodes=graphScope==='connected'?result.personalNodes:result.own;
+ const graphEdges=graphScope==='connected'?result.personalEdges:result.personalEdges.filter(e=>result.own.some(n=>n.id===e.from_id)&&result.own.some(n=>n.id===e.to_id));
+ function download(){if(!learning)return;const blob=new Blob([personalSummary(result,learning.journeys,limited||learning.limited)],{type:'text/markdown;charset=utf-8'});const href=URL.createObjectURL(blob);const a=document.createElement('a');a.href=href;a.download='noema-intellectual-passport.md';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000)}
+ return <div className="stack"><div className="section-heading"><div><p className="eyebrow">Your intellectual footprint / 04</p><h2>My mind</h2><p className="muted">A private record of your discoveries, connections, learning and creations in this community.</p></div><button disabled={!learning} className="secondary" onClick={download}>Export activity summary</button></div>
+ {(limited||learning?.limited)&&<p className="notice">Showing a bounded snapshot of activity. Older graph records or learning journeys may be omitted.</p>}
+ <div className="passport-stats">{[[result.own.filter(n=>n.kind==='contribution').length,'Insights contributed'],[result.accepted.length,'Accepted connections created'],[result.own.filter(n=>n.kind==='publication').length,'Journal publications'],[learning?result.completed.length:'—','Expeditions completed']].map(([count,label])=><article className="card" key={label}><span className="metric">{count}</span><p>{label}</p></article>)}</div>
+ <article className="card"><p className="eyebrow">Intellectual passport</p><h3>Milestones, not rankings</h3><p className="muted">These reflect currently visible activity, not an intelligence score, expertise certification or permanent achievement record.</p><div className="passport-milestones">{result.milestones.map(m=><div className={m.earned?'milestone earned':'milestone'} key={m.id}><small className="tag">{m.id==='expedition'&&!learning?'Unknown':m.earned?'Achieved':'Not observed'}</small><strong>{m.title}</strong><p className="muted">{m.description}</p></div>)}</div></article>
+ <article className="card"><div className="section-heading"><div><p className="eyebrow">Personal constellation</p><h3>Your connected knowledge</h3></div><div className="row"><button className={graphScope==='connected'?'':'secondary'} aria-pressed={graphScope==='connected'} onClick={()=>setGraphScope('connected')}>Connected</button><button className={graphScope==='authored'?'':'secondary'} aria-pressed={graphScope==='authored'} onClick={()=>setGraphScope('authored')}>Authored</button></div></div><p className="muted">Connected view includes your nodes, your nonrejected links and accepted links touching your nodes. It may contain community knowledge authored by other members.</p>{graphNodes.length?<><GraphView nodes={graphNodes} edges={graphEdges} onSelect={onInspect}/><label>Accessible node list<select value="" onChange={e=>{if(e.target.value)onInspect(e.target.value)}}><option value="">Explore a knowledge node</option>{graphNodes.map(n=><option key={n.id} value={n.id}>{n.kind} · {n.title}</option>)}</select></label></>:<p className="notice">Your constellation begins with your first contribution or connection.</p>}</article>
+ <div className="grid"><article className="card"><p className="eyebrow">Concepts explored</p><h3>Your areas of curiosity</h3><p className="muted">Concepts in your personal graph, not inferred personality traits.</p><div className="concept-cloud">{result.concepts.map(n=><button key={n.id} className="secondary" onClick={()=>onInspect(n.id)}>{n.title}</button>)}</div>{!result.concepts.length&&<p>No connected concepts yet.</p>}</article><article className="card"><p className="eyebrow">Learning portfolio</p><h3>Expeditions</h3>{error?<><p className="notice error" role="alert">{error}</p><button className="secondary" onClick={()=>setRetry(x=>x+1)}>Retry learning data</button></>:!learning?<p>Loading learning progress…</p>:learning.journeys.length?learning.journeys.map(j=><div key={j.id} className="research-item"><strong>{j.title}</strong><p className="muted">{j.completed} of {j.total} steps {j.total>0&&j.completed===j.total?' · Completed':''}</p><progress aria-label={j.title+' progress'} className="journey-progress" value={j.completed} max={Math.max(1,j.total)}/></div>):<p>No enrolled learning journeys yet.</p>}<button className="secondary" onClick={onExpeditions}>Explore expeditions</button></article></div>
+ <article className="card"><p className="eyebrow">Personal archive</p><h3>Your authored knowledge</h3><div className="filter-grid"><label>Search<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a past discovery"/></label><label>Type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="all">All types</option>{Object.entries(labels).map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></label></div>{shown.map(n=><div className="research-item" key={n.id}><p className="tag">{n.kind} · <time dateTime={n.created_at}>{n.created_at.slice(0,10)}</time></p><strong>{n.title}</strong><p className="note">{n.body.slice(0,240)}{n.body.length>240?'…':''}</p><button className="secondary" onClick={()=>onInspect(n.id)}>Inspect in universe</button></div>)}{!shown.length&&<p className="muted">No matching authored records.</p>}</article>
+ </div>
+}
