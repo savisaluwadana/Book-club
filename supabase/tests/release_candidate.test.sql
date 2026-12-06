@@ -34,7 +34,7 @@ set local request.jwt.claim.sub='12000000-0000-4000-8000-000000000002';
 select throws_ok($q$select public.release_article('22000000-0000-4000-8000-000000000001','32000000-0000-4000-8000-000000000002','Member release','Text')$q$,'42501','Forbidden','member cannot publish publicly');
 select lives_ok($q$insert into public.knowledge_bookmarks(community_id,node_id,user_id) values('22000000-0000-4000-8000-000000000001','32000000-0000-4000-8000-000000000001',auth.uid())$q$,'member can bookmark');
 select lives_ok($q$insert into public.knowledge_reports(community_id,node_id,reporter,reason) values('22000000-0000-4000-8000-000000000001','32000000-0000-4000-8000-000000000001',auth.uid(),'Review requested')$q$,'member can report');
-select is((with changed as (update public.knowledge_reports set status='resolved' returning id) select count(*) from changed),0::bigint,'member cannot resolve reports');
+with changed as (update public.knowledge_reports set status='resolved' returning id) select is((select count(*) from changed),0::bigint,'member cannot resolve reports');
 select throws_ok($q$select public.revoke_pending_invites('22000000-0000-4000-8000-000000000001')$q$,'42501','Forbidden','member cannot revoke invitations');
 set local request.jwt.claim.sub='12000000-0000-4000-8000-000000000003';
 select is((select count(*) from public.node_revisions),0::bigint,'cross-tenant revision hidden');
