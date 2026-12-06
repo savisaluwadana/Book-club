@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {expeditionProgress,validateSteps,type ExpeditionStep} from '../lib/expeditions.ts';
+const step=(id:string,position:number):ExpeditionStep=>({id,position,title:id,instructions:'',node_id:null});
+const steps=[step('b',2),step('a',1),step('c',3)];
+test('empty journey is not completed',()=>assert.deepEqual(expeditionProgress([],[]),{completed:0,total:0,percent:0,finished:false,next:null}));
+test('progress uses actual step IDs and next ordered step',()=>{const p=expeditionProgress(steps,[{step_id:'a',completed_at:'now',reflection:''},{step_id:'missing',completed_at:'now',reflection:''}]);assert.equal(p.completed,1);assert.equal(p.percent,33);assert.equal(p.next?.id,'b')});
+test('reflection alone is not completion',()=>assert.equal(expeditionProgress(steps,[{step_id:'a',completed_at:null,reflection:'note'}]).completed,0));
+test('all steps finished',()=>assert.equal(expeditionProgress(steps,steps.map(s=>({step_id:s.id,completed_at:'now',reflection:''}))).finished,true));
+test('validates and trims draft fields',()=>assert.deepEqual(validateSteps([{title:' A ',instructions:' B ',node_id:null}]),[{title:'A',instructions:'B',node_id:null}]));
+test('rejects empty or oversized journeys',()=>{assert.throws(()=>validateSteps([]));assert.throws(()=>validateSteps(Array.from({length:21},()=>({title:'a',instructions:'',node_id:null}))))});
+test('rejects missing step title',()=>assert.throws(()=>validateSteps([{title:' ',instructions:'x',node_id:null}])));
