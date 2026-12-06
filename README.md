@@ -50,3 +50,6 @@ My Mind now presents a private, community-scoped portfolio: authored records, ac
 
 ### Consolidated V1 release candidate
 This branch consolidates the remaining planned increments into one PR. It adds private revisions, bookmarks, administration, an explicit separate public article release, source-backed Collider explanations, cross-format discovery, and browser acceptance CI. Apply all migrations in filename order to a disposable development environment first. Public releases contain only separately entered text; only owners may publish their own articles. Withdrawal removes the app copy but cannot undo external copies. Private revision history is visible within the community. Account deletion, granular role expansion, audit retention, historical graph replay, domain taxonomy, rate limiting and full production security review remain release gates. Browser tests use local-only credentials and a disposable Supabase instance. No live deployment or billing change is performed.
+
+### Design system
+NOEMA uses a white-first editorial theme with light green actions, graphite navigation and charcoal/black text. See [design tokens and contrast checks](docs/design-system.md).
