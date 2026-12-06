@@ -1,5 +1,5 @@
 export type NodeKind = 'source'|'concept'|'contribution'|'question'|'perspective'|'research'|'publication';
-export type KnowledgeNode = {id:string;kind:NodeKind;title:string;body:string;source_type:string|null;source_url:string|null;locator:string;created_by:string;created_at:string};
+export type KnowledgeNode = {id:string;kind:NodeKind;title:string;body:string;source_type:string|null;source_url:string|null;locator:string;created_by:string;created_at:string;revision?:number;updated_at?:string};
 export type Edge = {id:string;from_id:string;to_id:string;relation:string;explanation:string;status:'proposed'|'accepted'|'disputed'|'rejected';created_by:string};
 export const relations=['RELATES_TO','SUPPORTS','CONTRADICTS','EXTENDS','REFERENCES','APPLIES_TO','PART_OF','DERIVED_FROM','ANSWERS','QUESTIONS','COMPARES_WITH'] as const;
 export const sourceTypes=['book','video','podcast','article','paper','course','lecture','documentation','discussion','observation','other'];
