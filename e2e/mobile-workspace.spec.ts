@@ -19,7 +19,11 @@ test('signed-in owner workspace fits narrow screens across all sections',async({
   const page=await context.newPage();await page.goto('/');
   await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill(password);
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
-  const picker=page.getByLabel('Workspace section',{exact:true});await expect(picker).toBeVisible();
+  await expect(page.getByRole('button',{name:'Sign out',exact:true})).toBeVisible();
+  const nav=page.getByRole('navigation',{name:'Workspace'});
+  await expect(nav).toBeVisible({timeout:15000});
+  await expect(page.locator('.workspace-content > .eyebrow').first()).toHaveText(name+' / Home');
+  const picker=nav.getByRole('combobox',{name:'Workspace section',exact:true});await expect(picker).toBeVisible();
   const sections=['Home','Universe','Discover','Library','Collider','Perspectives','Laboratory','Expeditions','Journal','My Mind','History','Saved','Admin'];
   for(const width of [320,390,768]){
    await page.setViewportSize({width,height:844});
